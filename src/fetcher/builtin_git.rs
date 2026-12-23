@@ -3,7 +3,7 @@ use std::io::Write;
 use eyre::{OptionExt, Result, bail};
 use serde_json::json;
 
-use crate::{Url, config::FetcherConfig, fetcher::Fetcher};
+use crate::{Url, config::FetcherConfig, fetcher::Fetcher, prefetch::is_git_hash};
 
 pub struct BuiltinsFetchGit;
 
@@ -14,7 +14,7 @@ impl<'a> Fetcher<'a> for BuiltinsFetchGit {
             .rev
             .as_ref()
             .ok_or_eyre("builtins.fetchGit does not support feching the latest revision")?;
-        let rev_key = if rev.len() == 40 { "rev" } else { "ref" };
+        let rev_key = if is_git_hash(rev) { "rev" } else { "ref" };
 
         writeln!(out, "builtins.fetchGit {{")?;
 
@@ -53,7 +53,7 @@ impl<'a> Fetcher<'a> for BuiltinsFetchGit {
             .rev
             .as_ref()
             .ok_or_eyre("builtins.fetchGit does not support feching the latest revision")?;
-        let rev_key = if rev.len() == 40 { "rev" } else { "ref" };
+        let rev_key = if is_git_hash(rev) { "rev" } else { "ref" };
 
         let mut fetcher_args = json!({
             "url": url.as_str(),
@@ -80,7 +80,7 @@ impl<'a> Fetcher<'a> for BuiltinsFetchGit {
     fn to_json(&'a self, out: &mut impl Write, url: &'a Url, rev: Option<String>) -> Result<()> {
         let rev =
             rev.ok_or_eyre("builtins.fetchGit does not support feching the latest revision")?;
-        let rev_key = if rev.len() == 40 { "rev" } else { "ref" };
+        let rev_key = if is_git_hash(&rev) { "rev" } else { "ref" };
 
         serde_json::to_writer(
             out,
@@ -94,5 +94,89 @@ impl<'a> Fetcher<'a> for BuiltinsFetchGit {
         )?;
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rustc_hash::FxHashMap;
+    use serde_json::{Value, json};
+
+    use super::BuiltinsFetchGit;
+    use crate::{Url, config::FetcherConfig, fetcher::Fetcher};
+
+    fn config_with_rev(rev: &str) -> FetcherConfig {
+        FetcherConfig {
+            rev: Some(rev.into()),
+            submodules: None,
+            nixpkgs: "<nixpkgs>".into(),
+            indent: 0,
+            args: FxHashMap::default(),
+            args_str: FxHashMap::default(),
+            overwrites: FxHashMap::default(),
+            overwrites_str: FxHashMap::default(),
+            overwrite_rev: None,
+            overwrite_rev_str: None,
+        }
+    }
+
+    #[test]
+    fn rev_and_ref_in_all_outputs() {
+        let url = Url {
+            url: "https://github.com/xokdvium/test-sha256",
+            path: "xokdvium/test-sha256",
+        };
+        let cases = [
+            ("c6d9216d6580344353642e641d67217284434848", "rev"),
+            (
+                "997a72ecb387ff8b455a5fb60b100c752eebc48c5c78d50fb797765d8e9e43d6",
+                "rev",
+            ),
+            ("refs/tags/v0.3.0", "ref"),
+            ("refs/heads/dependabot/cargo/cargo-1cada0", "ref"),
+            (
+                "refs/heads/dependabot/cargo/cargo-1cada0-0123456789abcdef0123456",
+                "ref",
+            ),
+        ];
+
+        for (rev, expected_key) in cases {
+            let mut nix_out = Vec::new();
+            BuiltinsFetchGit
+                .fetch_nix(&mut nix_out, &url, config_with_rev(rev))
+                .unwrap();
+            assert_eq!(
+                String::from_utf8(nix_out).unwrap(),
+                format!(
+                    "builtins.fetchGit {{\n  url = \"https://github.com/xokdvium/test-sha256\";\n  {expected_key} = \"{rev}\";\n}}"
+                ),
+            );
+
+            let expected_json = json!({
+                "fetcher": "builtins.fetchGit",
+                "args": {
+                    "url": "https://github.com/xokdvium/test-sha256",
+                    expected_key: rev,
+                },
+            });
+
+            let mut json_out = Vec::new();
+            BuiltinsFetchGit
+                .fetch_json(&mut json_out, &url, config_with_rev(rev))
+                .unwrap();
+            assert_eq!(
+                serde_json::from_slice::<Value>(&json_out).unwrap(),
+                expected_json,
+            );
+
+            let mut parse_out = Vec::new();
+            BuiltinsFetchGit
+                .to_json(&mut parse_out, &url, Some(rev.into()))
+                .unwrap();
+            assert_eq!(
+                serde_json::from_slice::<Value>(&parse_out).unwrap(),
+                expected_json,
+            );
+        }
     }
 }

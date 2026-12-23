@@ -1,0 +1,5 @@
+args = [
+    "https://github.com/xokdvium/test-sha256",
+    "997a72ecb387ff8b455a5fb60b100c752eebc48c5c78d50fb797765d8e9e43d6",
+    "--parse",
+]

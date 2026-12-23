@@ -57,6 +57,7 @@ impl FetchFromGitea<'_> {
             git_prefetch(
                 true,
                 &format!("git+https://{}/{owner}/{repo}", self.0),
+                rev_key,
                 rev,
                 true,
             )

@@ -39,7 +39,13 @@ impl Fetchgit {
         if cfg.has_args() {
             self.fetch_fod(values, rev_key, rev, submodules, cfg)
         } else {
-            git_prefetch(matches!(self.0, GitScheme::Yes), url, rev, !submodules)
+            git_prefetch(
+                matches!(self.0, GitScheme::Yes),
+                url,
+                rev_key,
+                rev,
+                !submodules,
+            )
         }
     }
 }

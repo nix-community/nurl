@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::{
     Url,
     config::FetcherConfig,
-    prefetch::{flake_prefetch, fod_prefetch, git_prefetch, url_prefetch},
+    prefetch::{flake_prefetch, fod_prefetch, git_prefetch, is_git_hash, url_prefetch},
 };
 
 pub enum RevKey {
@@ -28,7 +28,7 @@ pub trait SimpleFetcher<'a, const N: usize> {
         match Self::REV_KEY {
             RevKey::Const(rev_key) => (rev_key, rev),
             RevKey::RevOrTag => (
-                if rev.len() == 40 { "rev" } else { "tag" },
+                if is_git_hash(rev) { "rev" } else { "tag" },
                 rev.strip_prefix("refs/tags/").unwrap_or(rev),
             ),
         }
@@ -248,6 +248,7 @@ pub trait SimpleGitFetcher<'a, const N: usize>: SimpleFetcher<'a, N> {
             git_prefetch(
                 true,
                 &self.get_repo_url(values),
+                rev_key,
                 rev,
                 !Self::SUBMODULES_DEFAULT,
             )
@@ -277,5 +278,50 @@ pub trait SimpleUrlFetcher<'a, const N: usize>: SimpleFetcher<'a, N> {
         } else {
             url_prefetch(&self.get_url(values, rev))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SimpleFetcher;
+    use crate::fetcher::{FetchFromGitHub, Fetchhg};
+
+    #[test]
+    fn rev_or_tag_classification() {
+        let gh = FetchFromGitHub(None);
+        let sha1 = "c6d9216d6580344353642e641d67217284434848";
+        let sha256 = "997a72ecb387ff8b455a5fb60b100c752eebc48c5c78d50fb797765d8e9e43d6";
+        let sha256_upper = "997A72ECB387FF8B455A5FB60B100C752EEBC48C5C78D50FB797765D8E9E43D6";
+
+        assert_eq!(gh.rev_entry(sha1), ("rev", sha1));
+        assert_eq!(gh.rev_entry(sha256), ("rev", sha256));
+        assert_eq!(gh.rev_entry(sha256_upper), ("rev", sha256_upper));
+        assert_eq!(gh.rev_entry("v0.3.0"), ("tag", "v0.3.0"));
+        assert_eq!(gh.rev_entry("refs/tags/v0.3.0"), ("tag", "v0.3.0"));
+        assert_eq!(
+            gh.rev_entry(&format!("refs/tags/{sha256}")),
+            ("tag", sha256),
+        );
+
+        let non_hex_40 = "v1.0.0-this-tag-is-forty-characters-long";
+        assert_eq!(non_hex_40.len(), 40);
+        assert_eq!(gh.rev_entry(non_hex_40), ("tag", non_hex_40));
+
+        let non_hex_64 = "v1.0.0-this-tag-name-is-sixty-four-characters-long-for-test-case";
+        assert_eq!(non_hex_64.len(), 64);
+        assert_eq!(gh.rev_entry(non_hex_64), ("tag", non_hex_64));
+    }
+
+    #[test]
+    fn const_rev_key_unchanged() {
+        let hg = Fetchhg(false);
+        assert_eq!(hg.rev_entry("v0.3.0"), ("rev", "v0.3.0"));
+        assert_eq!(
+            hg.rev_entry("997a72ecb387ff8b455a5fb60b100c752eebc48c5c78d50fb797765d8e9e43d6"),
+            (
+                "rev",
+                "997a72ecb387ff8b455a5fb60b100c752eebc48c5c78d50fb797765d8e9e43d6"
+            ),
+        );
     }
 }

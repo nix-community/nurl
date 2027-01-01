@@ -21,10 +21,10 @@ use crate::{
     cli::{FetcherFunction, Opts},
     config::FetcherConfig,
     fetcher::{
-        BuiltinsFetchGit, FetchCrate, FetchFromBitbucket, FetchFromGitHub, FetchFromGitLab,
-        FetchFromGitea, FetchFromGitiles, FetchFromRepoOrCz, FetchFromSourcehut, FetchHex,
-        FetchPypi, Fetcher, FetcherDispatch, Fetchgit, Fetchhg, Fetchpatch, Fetchpatch2, Fetchsvn,
-        Fetchurl, Fetchzip,
+        BuiltinsFetchGit, FetchCrate, FetchFromBitbucket, FetchFromCodeberg, FetchFromGitHub,
+        FetchFromGitLab, FetchFromGitea, FetchFromGitiles, FetchFromRepoOrCz, FetchFromSourcehut,
+        FetchHex, FetchPypi, Fetcher, FetcherDispatch, Fetchgit, Fetchhg, Fetchpatch, Fetchpatch2,
+        Fetchsvn, Fetchurl, Fetchzip,
     },
     prefetch::fod_prefetch,
 };
@@ -134,6 +134,13 @@ fn main() -> Result<()> {
             bail!("fetchFromBitbucket only supports bitbucket.org");
         }
 
+        (None | Some(FetcherFunction::FetchFromCodeberg), Some("codeberg.org"), _) => {
+            FetchFromCodeberg.into()
+        }
+        (Some(FetcherFunction::FetchFromCodeberg), ..) => {
+            bail!("fetchFromCodeberg only supports codeberg.org");
+        }
+
         (None | Some(FetcherFunction::FetchFromGitHub), Some("github.com"), _) => {
             FetchFromGitHub(None).into()
         }
@@ -156,10 +163,7 @@ fn main() -> Result<()> {
 
         (
             None | Some(FetcherFunction::FetchFromGitea),
-            Some(
-                host @ ("codeberg.org" | "git.lix.systems" | "gitea.com" | "notabug.org"
-                | "repo.palemoon.org"),
-            ),
+            Some(host @ ("git.lix.systems" | "gitea.com" | "notabug.org" | "repo.palemoon.org")),
             _,
         ) => FetchFromGitea(host).into(),
         (Some(FetcherFunction::FetchFromGitea), Some(host), _) => FetchFromGitea(host).into(),
@@ -241,6 +245,9 @@ fn main() -> Result<()> {
             }
             FetcherFunction::FetchFromBitbucket => {
                 bail!("fetchFromBitbucket only supports bitbucket.org");
+            }
+            FetcherFunction::FetchFromCodeberg => {
+                bail!("fetchFromCodeberg only supports codeberg.org");
             }
             fetcher @ (FetcherFunction::FetchFromGitHub
             | FetcherFunction::FetchFromGitLab

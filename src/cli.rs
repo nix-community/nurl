@@ -122,6 +122,7 @@ pub enum FetcherFunction {
     BuiltinsFetchGit,
     FetchCrate,
     FetchFromBitbucket,
+    FetchFromCodeberg,
     FetchFromGitHub,
     FetchFromGitLab,
     FetchFromGitea,

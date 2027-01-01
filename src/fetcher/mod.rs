@@ -1,5 +1,6 @@
 mod bitbucket;
 mod builtin_git;
+mod codeberg;
 mod crates_io;
 mod git;
 mod gitea;
@@ -23,11 +24,11 @@ use enum_dispatch::enum_dispatch;
 use eyre::Result;
 
 pub use self::{
-    bitbucket::FetchFromBitbucket, builtin_git::BuiltinsFetchGit, crates_io::FetchCrate,
-    git::Fetchgit, gitea::FetchFromGitea, github::FetchFromGitHub, gitiles::FetchFromGitiles,
-    gitlab::FetchFromGitLab, hex::FetchHex, hg::Fetchhg, patch::Fetchpatch, patch2::Fetchpatch2,
-    pypi::FetchPypi, repo_or_cz::FetchFromRepoOrCz, sourcehut::FetchFromSourcehut, svn::Fetchsvn,
-    url::Fetchurl, zip::Fetchzip,
+    bitbucket::FetchFromBitbucket, builtin_git::BuiltinsFetchGit, codeberg::FetchFromCodeberg,
+    crates_io::FetchCrate, git::Fetchgit, gitea::FetchFromGitea, github::FetchFromGitHub,
+    gitiles::FetchFromGitiles, gitlab::FetchFromGitLab, hex::FetchHex, hg::Fetchhg,
+    patch::Fetchpatch, patch2::Fetchpatch2, pypi::FetchPypi, repo_or_cz::FetchFromRepoOrCz,
+    sourcehut::FetchFromSourcehut, svn::Fetchsvn, url::Fetchurl, zip::Fetchzip,
 };
 use crate::{Url, config::FetcherConfig};
 
@@ -47,6 +48,7 @@ pub enum FetcherDispatch<'a> {
     BuiltinsFetchGit(BuiltinsFetchGit),
     FetchCrate(FetchCrate),
     FetchFromBitbucket(FetchFromBitbucket),
+    FetchFromCodeberg(FetchFromCodeberg),
     FetchFromGitHub(FetchFromGitHub<'a>),
     FetchFromGitLab(FetchFromGitLab<'a>),
     FetchFromGitea(FetchFromGitea<'a>),

@@ -1,1 +1,1 @@
-args = ["https://codeberg.org/nsxiv/nsxiv", "v30"]
+args = ["-f", "fetchFromGitea", "https://codeberg.org/nsxiv/nsxiv", "v30"]

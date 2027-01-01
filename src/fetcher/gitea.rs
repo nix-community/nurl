@@ -2,10 +2,8 @@ use eyre::{Result, WrapErr};
 use serde::Deserialize;
 
 use crate::{
-    config::FetcherConfig,
     impl_fetcher,
-    prefetch::{flake_prefetch, git_prefetch},
-    simple::{RevKey, SimpleFetcher},
+    simple::{RevKey, SimpleFetcher, SimpleGitFetcher},
 };
 
 pub struct FetchFromGitea<'a>(pub &'a str);
@@ -42,29 +40,15 @@ impl SimpleFetcher<'_, 2> for FetchFromGitea<'_> {
     }
 }
 
-impl FetchFromGitea<'_> {
-    fn fetch(
-        &self,
-        values @ [owner, repo]: &[&str; 2],
-        rev_key: &'static str,
-        rev: &str,
-        submodules: bool,
-        cfg: &FetcherConfig,
-    ) -> Result<String> {
-        if cfg.has_args() {
-            self.fetch_fod(values, rev_key, rev, submodules, cfg)
-        } else if submodules {
-            git_prefetch(
-                true,
-                &format!("git+https://{}/{owner}/{repo}", self.0),
-                rev,
-                true,
-            )
-        } else {
-            flake_prefetch(format!(
-                "tarball+https://{}/{owner}/{repo}/archive/{rev}.tar.gz",
-                self.0
-            ))
-        }
+impl<'a> SimpleGitFetcher<'a, 2> for FetchFromGitea<'a> {
+    fn get_flake_ref(&self, [owner, repo]: &[&str; 2], rev: &str) -> String {
+        format!(
+            "tarball+https://{}/{owner}/{repo}/archive/{rev}.tar.gz",
+            self.0
+        )
+    }
+
+    fn get_repo_url(&self, [owner, repo]: &[&str; 2]) -> String {
+        format!("git+https://{}/{owner}/{repo}", self.0)
     }
 }

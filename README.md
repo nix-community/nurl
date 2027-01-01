@@ -26,6 +26,7 @@ fetchFromGitHub {
 - builtins.fetchGit
 - fetchCrate
 - fetchFromBitbucket
+- fetchFromCodeberg
 - fetchFromGitHub
 - fetchFromGitLab
 - fetchFromGitea
@@ -64,18 +65,18 @@ Options:
           Specify the fetcher function instead of inferring from the URL
 
           [possible values: builtins.fetchGit, fetchCrate, fetchFromBitbucket,
-          fetchFromGitHub, fetchFromGitLab, fetchFromGitea, fetchFromGitiles,
-          fetchFromRepoOrCz, fetchFromSourcehut, fetchHex, fetchPypi, fetchgit, fetchhg,
-          fetchpatch, fetchpatch2, fetchsvn, fetchurl, fetchzip]
+          fetchFromCodeberg, fetchFromGitHub, fetchFromGitLab, fetchFromGitea,
+          fetchFromGitiles, fetchFromRepoOrCz, fetchFromSourcehut, fetchHex, fetchPypi,
+          fetchgit, fetchhg, fetchpatch, fetchpatch2, fetchsvn, fetchurl, fetchzip]
 
   -F, --fallback <FALLBACK>
           The fetcher to fall back to when nurl fails to infer it from the URL
 
           [default: fetchgit]
           [possible values: builtins.fetchGit, fetchCrate, fetchFromBitbucket,
-          fetchFromGitHub, fetchFromGitLab, fetchFromGitea, fetchFromGitiles,
-          fetchFromRepoOrCz, fetchFromSourcehut, fetchHex, fetchPypi, fetchgit, fetchhg,
-          fetchpatch, fetchpatch2, fetchsvn, fetchurl, fetchzip]
+          fetchFromCodeberg, fetchFromGitHub, fetchFromGitLab, fetchFromGitea,
+          fetchFromGitiles, fetchFromRepoOrCz, fetchFromSourcehut, fetchHex, fetchPypi,
+          fetchgit, fetchhg, fetchpatch, fetchpatch2, fetchsvn, fetchurl, fetchzip]
 
   -n, --nixpkgs <NIXPKGS>
           Path to nixpkgs (in nix)
